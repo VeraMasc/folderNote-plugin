@@ -13,3 +13,10 @@
         }
     }
 }
+
+.is-phone.show-inline-title .workspace-leaf-content[data-type=markdown] .view-header-title-container.view-header-title-container {
+  display: flex;
+}
+.is-phone .view-header-title-container>.view-header-title-parent{
+  display: none;
+}

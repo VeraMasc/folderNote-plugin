@@ -110,7 +110,7 @@ export class IndexData {
     /**Checks that the data is still valid */
     checkIsOutdated() { // TODO: Find way to use it to remove outdated shit
         if (this.isOutdated)
-            return this.isOutdated;
+            return true;
         let source = this.isFolder ? this.folder : this.file;
         return this.isOutdated = (source?.path != this.id)
 
@@ -145,7 +145,7 @@ export class IndexData {
         //Replace missing default index
         if(!index || index.config?.useAsIndex==false){
             let mapped = files.map(f => this.explore(f))
-            .filter(n => n.config.useAsIndex)
+                .filter(n => n.config.useAsIndex)
             index = this.sortNodes(mapped)?.first()
         }
         
@@ -158,14 +158,12 @@ export class IndexData {
     /**Gets the index data of the parent folder */
     get parentFolder(): IndexData {
         let abstract = this.isFolder ? this?.folder?.parent : this?.folder;
-        if (!abstract)
-            return null;
-        return this.explore(abstract)
+        return abstract? this.explore(abstract):null;
     }
 
     /**Returns an array of all IndexData from root to this file */
     getSplitPath(this: IndexData): IndexData[] {
-        let ret: IndexData[] = []; ret.unshift(this)
+        let ret: IndexData[] = [this];
         let current = this?.folder?.parent;
         while (current != null) {
             ret.unshift(this.explore(current));
@@ -184,7 +182,7 @@ export class IndexData {
         if (text.length > 17) {
             extraText = text.slice(cutoffSize_);
             text = text.slice(0, cutoffSize_);
-            content = [<span cls="ellipsed" data-text={extraText}></span>]
+            content = [<span cls="ellipsed" data-text={extraText}/>]
         }
         content.unshift(text);
 

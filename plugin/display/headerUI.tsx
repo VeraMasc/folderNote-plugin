@@ -1,4 +1,4 @@
-import { EventRef, TAbstractFile, TFile, TFolder, WorkspaceLeaf, View} from '../imports/obsidian';
+import { EventRef, TAbstractFile, TFile, TFolder, WorkspaceLeaf, View, Notice} from '../imports/obsidian';
 
 
 /** Finds the header of the specified view */
@@ -58,7 +58,11 @@ export class HeaderUI{
     /** Generates go to top button */
     private createTopButton_() {
         let button = this.container.createEl('button');
-        button.onfocus = button.onclick = (_: PointerEvent) => {
+        button.onfocus = button.onclick = (ev: PointerEvent) => {
+            if(ev.button === 2){ //Right click
+                // TODO: Implement right click on top button
+                new Notice("Work in progress")
+            }
             let state = this.leaf.view.getEphemeralState();
             state.scroll = 0;
             this.leaf.view.setEphemeralState(state);
