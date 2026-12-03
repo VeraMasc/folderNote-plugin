@@ -108,7 +108,7 @@ function currentNoteOptions_(menu: Menu, ev: MouseEvent) {
     )
     changePropItemFunction_(menu, "Make it sticky", "pin", "FN-isSticky", ({p})=>!p)//Sticky index
     changePropItemFunction_(menu, "Use custom color", "highlight-glyph", "FN-color", 
-        ({p})=> getAnotherColor_(p))//Custom link color
+        ({p})=> getAnotherColor_(p??null))//Custom link color
     let moreMenu = new DeferredMenu();
     insertBlockItem_(moreMenu, "Add content block", "clipboard-list", "contentList", "") //Insert header index
     changePropItemFunction_(menu, "List contents", "clipboard-list", "FN-listContent", ({p}) => (!p)) //List contents
@@ -173,7 +173,6 @@ function changePropItemFunction_(menu: Menu|DeferredMenu, title: string, icon: o
         item.setTitle(title)
             .setIcon(icon)
             .onClick((e: MouseEvent) => {
-                debugger;
                 let view = app.workspace.getActiveViewOfType(MarkdownView)
                 let previous = app.metadataCache.getFileCache(view.file)?.frontmatter?.[prop];
                 let propDict = {[prop]:valueFunc({e,v:view, p:previous})};
