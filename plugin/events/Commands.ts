@@ -88,6 +88,22 @@ export function addCommands(this:FI_Plugin){
                 }
             })
         });
+
+        this.addCommand({
+                id: 'create-content-list',
+                name: 'Insert Content List',
+            checkCallback: noteCallback_(this,(note, checking, view)=>{
+                if((view as MarkdownView)?.getMode?.() == 'source'){ //Check if in edit mode
+                    if(!checking){
+                        view.editor.replaceSelection(`\`\`\`contentList\n\n\`\`\``)
+                        // TODO: Consider unifying with context menu 
+                    }
+                    return true;
+                }
+                return false;
+            })
+            
+        });
 }
 
 /**Acts as a base for note based commands */

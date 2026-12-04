@@ -11,6 +11,7 @@ import { insertBlockAsHeading, blockAsHeading, bmPattern_, bmHeadingPattern_ } f
 import * as JSX from "../../../.sharedModules/JSX obj"
 import { LongBookmark_icon } from "../html";
 
+// TODO: IMPORTANT: Make it refresh when headings are updated
 
 // TODO: Refactor this entire file
 
@@ -88,7 +89,7 @@ function renderContents_(el: HTMLElement, data: CachedMetadata, config: Config, 
 */
 function restrictContents_( ctx: MarkdownPostProcessorContext, el: HTMLElement, data: CachedMetadata, config: Config) {
 	let  headings  = [...(data?.headings ?? [])]; //Avoid operating on metadata
-	let { from, relative, excludeRoot=true } = config;
+	let { from, relative=true, excludeRoot=true } = config;
 	if (relative) {
 		//Use parent heading
 		const section = ctx.getSectionInfo(el);
