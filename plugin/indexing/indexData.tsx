@@ -196,7 +196,6 @@ export class IndexData {
                 var style = {"--link-color": color, "--link-color-hover":hoverCol}
             }
             if(withIcons && icon){
-                console.warn("Trail icons not implemented yet")
                 content.unshift(<span cls="FN-icon">{icon}</span>);
             }
             Object.assign(props,{style, title:name, href:link, 'data-href':link});

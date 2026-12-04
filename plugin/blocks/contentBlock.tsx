@@ -1,5 +1,5 @@
 import { dotCommaObj as getConfig } from "../../../.sharedModules/Data Parsing"
-import { MarkdownPostProcessorContext, TFile, CachedMetadata, MarkdownView, Component, Plugin, OpenViewState, HeadingCache } from '../imports/obsidian';
+import { MarkdownPostProcessorContext, TFile, CachedMetadata, MarkdownView, Component, Plugin, OpenViewState, HeadingCache, MarkdownRenderChild } from '../imports/obsidian';
 
 export const Id = "contentList";
 
@@ -10,52 +10,86 @@ import { insertBlockAsHeading, blockAsHeading, bmPattern_, bmHeadingPattern_ } f
 
 import * as JSX from "../../../.sharedModules/JSX obj"
 import { LongBookmark_icon } from "../html";
+import FI_Plugin from "../main";
+
 
 // TODO: IMPORTANT: Make it refresh when headings are updated
 
 // TODO: Refactor this entire file
 
 /**Block Markdown processor */
-export function generateBlock(source, el: HTMLElement, ctx: Context, plugin: Plugin) {
+export function generateBlock(source, el: HTMLElement, ctx: Context, plugin: FI_Plugin) {
 	try {
-		const config = getConfig(source) as Config;
-		const data = getMetaData_(ctx);
-		renderContents_(el, data, config, ctx, plugin);
+		
+		// TODO: Migrate functions to contentslistChild
+		var child= new ContentsListChild(el,source, ctx, plugin)
+		var event = app.metadataCache.on("changed", ()=>child.reload());
+		child.registerEvent(event)
+		ctx.addChild(child)
+		child.load()
 
 	} catch (err) {
 		console.error(err);
 		el.innerText = err + "";
 	}
+	
 
 }
 
 let cache:HeadingCache[];
 
+// TODO: Unify block regeneration
+
 /**Regenerates an existing block to keep it updated*/
-export function regenerateBlock(config:Config, el: HTMLElement, ctx: Context, plugin: Plugin) {
+export function regenerateTrailBlock(config:Config, el: HTMLElement, ctx: Context, plugin: Plugin) {
 	const temp = createDiv({ cls: "block-language-contentList" });
 	try {
 		const data = getMetaData_(ctx);
-		let contents = restrictContents_( ctx, el,  data, config);
+		let headings = restrictContents_( ctx, el,  data, config);
 		if(config?.listBlocks && data.blocks)
-			contents = insertBlockAsHeading(contents, Object.values(data.blocks))
+			headings = insertBlockAsHeading(headings, Object.values(data.blocks))
 		// TODO: Improve bookmark display
 		if(data.blocks?.[bmPattern_])
-			contents.unshift(blockAsHeading(data.blocks?.[bmPattern_],2))
-		const hasChanged = !checkSameHeadings(contents,cache);
+			headings.unshift(blockAsHeading(data.blocks?.[bmPattern_],2))
+		const hasChanged = !checkSameHeadings(headings,cache);
 		
 		if(hasChanged){
-			// if(hasChanged && !!cache){ // HACK: For testing 
-			// 	console.warn(`Headings changed ${[...cache].length}=>${[...(data.headings??[])].length}`,{old:[...cache], "new":[...contents]})
-			// }
-			renderContents_(temp, {...data, headings:contents}, config, ctx, plugin);
+
+			renderListContents_(temp, config, headings);
 			//Replace previous
 			el.replaceChildren(temp);
 		}
-		cache = contents; // ? Redundant?
+		cache = headings; // ? Redundant?
 	} catch (err) {
 		temp.innerText = err + "";
 		el.replaceChildren(temp);
+		cache=[]
+		console.error(err)
+	}
+}
+
+
+/**Regenerates an existing block to keep it updated*/
+export function regenerateCodeBlock(config:Config, el: HTMLElement, ctx: Context, plugin: Plugin) {
+	const temp = createDiv({ cls: "block-language-contentList" });
+	try {
+		const data = getMetaData_(ctx);
+		let headings = restrictContents_( ctx,ctx['el'],  data, config);
+		if(config?.listBlocks && data.blocks)
+			headings = insertBlockAsHeading(headings, Object.values(data.blocks))
+		if(data.blocks?.[bmPattern_])
+			headings.unshift(blockAsHeading(data.blocks?.[bmPattern_],2))
+		const hasChanged = !checkSameHeadings(headings,cache);
+		
+		if(hasChanged){
+			renderListContents_(temp, config, headings);
+			//Replace previous
+			el.replaceChildren(...temp.children);
+		}
+		cache = headings; // ? Redundant?
+	} catch (err) {
+		temp.innerText = err + "";
+		el.replaceChildren(...temp.children);
 		cache=[]
 		console.error(err)
 	}
@@ -76,12 +110,42 @@ function checkSameHeadings(a:HeadingCache[],b:HeadingCache[]){
 
 }
 
-/**Renders the content of the block */
-function renderContents_(el: HTMLElement, data: CachedMetadata, config: Config, ctx: Context, plugin: Plugin) {
+/** Handles the lifecycle of the Content List */
+export class ContentsListChild extends MarkdownRenderChild{
+	source: string;
+	ctx: Context;
+	plugin:Plugin;
+
+	constructor(el:HTMLElement,source:string, ctx:Context, plugin:Plugin){
+		super(el)
+		Object.assign(this, {source, ctx, plugin})
+	}
+
+	override onload(): void {
+		let {source, ctx, plugin, containerEl} = this;
+		const config = getConfig(source) as Config;
+		const data = getMetaData_(ctx);
+		renderBlock_(containerEl, data, config, ctx, plugin);
+	}
+
+	reload():void{
+		// TODO: Remove duplicate code
+		let {source, ctx, plugin, containerEl} = this;
+		const config = getConfig(source) as Config;
+		regenerateCodeBlock(config, containerEl, ctx, plugin)
+	}
+
+	override onunload(): void {
+		console.log(`Unloaded content list from ${this.ctx.sourcePath}`)
+	}
+}
+
+/**Renders the full block and its contents*/
+function renderBlock_(el: HTMLElement, data: CachedMetadata, config: Config, ctx: Context, plugin: Plugin) {
 	el.parentElement?.addClass("compactBlock");
 	data ??= { }; //If no cached data
-	const headings = restrictContents_( ctx, el, data, config);
-	renderListElements_(el, config, headings);
+	const headings = restrictContents_( ctx, el, data, config); // TODO: Remove repeated calls to restrictContents
+	renderListContents_(el, config, headings);
 }
 
 /** Limits the rendering to a specific set of headings if needed
@@ -110,7 +174,7 @@ function restrictContents_( ctx: MarkdownPostProcessorContext, el: HTMLElement, 
 }
 
 /** Renders the list elements of the table of contents */
-function renderListElements_(el: HTMLElement, config: Config, headings: HeadingCache[]) {
+function renderListContents_(el: HTMLElement, config: Config, headings: HeadingCache[]) {
 	const list = renderHeadingList_(config, headings, el);
 
 	//Remove unnecessary indentation

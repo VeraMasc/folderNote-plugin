@@ -42,7 +42,7 @@ export function Trail(activeMDView: MarkdownView, mode: MarkdownViewModeType, pl
 	if (listContent && contDiv) { // * List content
 		let ctx = getContextOf(note.file);
 		
-		contentBlock.regenerateBlock({customLinkEv:true, listBlocks, maxDepth:null}, contDiv, ctx, plugin);
+		contentBlock.regenerateTrailBlock({customLinkEv:true, listBlocks, maxDepth:null, relative:false}, contDiv, ctx, plugin);
 
 	}else{
 		clearBlock(contDiv);
