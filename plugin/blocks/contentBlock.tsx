@@ -36,10 +36,10 @@ export function generateBlock(source, el: HTMLElement, ctx: Context, plugin: FI_
 
 }
 
-let cache:HeadingCache[];
+let trailCache:HeadingCache[];
 
 // TODO: Unify block regeneration
-
+// TODO: Implement with ContentsListChild
 /**Regenerates an existing block to keep it updated*/
 export function regenerateTrailBlock(config:Config, el: HTMLElement, ctx: Context, plugin: Plugin) {
 	const temp = createDiv({ cls: "block-language-contentList" });
@@ -51,7 +51,7 @@ export function regenerateTrailBlock(config:Config, el: HTMLElement, ctx: Contex
 		// TODO: Improve bookmark display
 		if(data.blocks?.[bmPattern_])
 			headings.unshift(blockAsHeading(data.blocks?.[bmPattern_],2))
-		const hasChanged = !checkSameHeadings(headings,cache);
+		const hasChanged = !checkSameHeadings(headings,trailCache);
 		
 		if(hasChanged){
 
@@ -59,38 +59,40 @@ export function regenerateTrailBlock(config:Config, el: HTMLElement, ctx: Contex
 			//Replace previous
 			el.replaceChildren(temp);
 		}
-		cache = headings; // ? Redundant?
+		trailCache = headings; // ? Redundant?
 	} catch (err) {
 		temp.innerText = err + "";
 		el.replaceChildren(temp);
-		cache=[]
+		trailCache=[]
 		console.error(err)
 	}
 }
 
 
 /**Regenerates an existing block to keep it updated*/
-export function regenerateCodeBlock(config:Config, el: HTMLElement, ctx: Context, plugin: Plugin) {
+export function regenerateCodeBlock(block:ContentsListChild) {
+	let {config, ctx, containerEl:el} = block;
 	const temp = createDiv({ cls: "block-language-contentList" });
 	try {
-		const data = getMetaData_(ctx);
+		let data = getMetaData_(ctx);
 		let headings = restrictContents_( ctx,ctx['el'],  data, config);
-		if(config?.listBlocks && data.blocks)
-			headings = insertBlockAsHeading(headings, Object.values(data.blocks))
-		if(data.blocks?.[bmPattern_])
-			headings.unshift(blockAsHeading(data.blocks?.[bmPattern_],2))
-		const hasChanged = !checkSameHeadings(headings,cache);
-		
+		const hasChanged = !checkSameHeadings(headings, block.cache);
+		block.cache = headings;
 		if(hasChanged){
-			renderListContents_(temp, config, headings);
-			//Replace previous
-			el.replaceChildren(...temp.children);
+			if(config?.listBlocks && data.blocks)
+				headings = insertBlockAsHeading(headings, Object.values(data.blocks))
+			if(data.blocks?.[bmPattern_])
+				headings.unshift(blockAsHeading(data.blocks?.[bmPattern_],2))
+			
+				renderListContents_(temp, config, headings);
+				//Replace previous
+				el.replaceChildren(...temp.children);
 		}
-		cache = headings; // ? Redundant?
+		
 	} catch (err) {
 		temp.innerText = err + "";
 		el.replaceChildren(...temp.children);
-		cache=[]
+		block.cache=[]
 		console.error(err)
 	}
 
@@ -99,7 +101,7 @@ export function regenerateCodeBlock(config:Config, el: HTMLElement, ctx: Context
 /**Clears the block and updates the cache */
 export function clearBlock(contDiv:HTMLElement){
 	contDiv.empty()
-	cache=[]
+	trailCache=[]
 }
 
 /**Checks if both heading lists contain the same exact headings */
@@ -115,6 +117,8 @@ export class ContentsListChild extends MarkdownRenderChild{
 	source: string;
 	ctx: Context;
 	plugin:Plugin;
+	config:Config;
+	cache:HeadingCache[]=[];
 
 	constructor(el:HTMLElement,source:string, ctx:Context, plugin:Plugin){
 		super(el)
@@ -123,16 +127,16 @@ export class ContentsListChild extends MarkdownRenderChild{
 
 	override onload(): void {
 		let {source, ctx, plugin, containerEl} = this;
-		const config = getConfig(source) as Config;
+		this.config = getConfig(source) as Config;
 		const data = getMetaData_(ctx);
-		renderBlock_(containerEl, data, config, ctx, plugin);
+		renderBlock_(containerEl, data, this.config, ctx, plugin);
 	}
 
 	reload():void{
 		// TODO: Remove duplicate code
 		let {source, ctx, plugin, containerEl} = this;
 		const config = getConfig(source) as Config;
-		regenerateCodeBlock(config, containerEl, ctx, plugin)
+		regenerateCodeBlock(this)
 	}
 
 	override onunload(): void {
@@ -162,7 +166,6 @@ function restrictContents_( ctx: MarkdownPostProcessorContext, el: HTMLElement, 
 		).last();
 		from = parentH?.heading;
 	}
-
 	if (from) {
 		headings = getSubheadings_(ctx, el, data, from || null);
 		//Remove excess root
