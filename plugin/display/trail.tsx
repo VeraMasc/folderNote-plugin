@@ -6,7 +6,7 @@ import { contentBlock } from '../blocks/Blocks';
 import { currentNoteMenu } from '../contextMenu';
 import FI_Plugin from '../main';
 import { addNavArrows } from './nav';
-import { clearBlock } from '../blocks/contentBlock';
+import { clearBlock, ContentsListChild } from '../blocks/contentBlock';
 import * as JSX from '.sharedModules/JSX obj';
 
 // TODO: Mejorar y documentar proceso de renderizado
@@ -38,14 +38,19 @@ export function Trail(activeMDView: MarkdownView, mode: MarkdownViewModeType, pl
 	//Display
 	let fnDiv = createFNDiv(activeMDView, mode, note);
 	let contDiv = getContentDiv(activeMDView, mode, note);
-
+	clearBlock(contDiv); // HACK: Avoid duplicate blocks in some better way
 	if (listContent && contDiv) { // * List content
 		let ctx = getContextOf(note.file);
 		
-		contentBlock.regenerateTrailBlock({customLinkEv:true, listBlocks, maxDepth:null, relative:false}, contDiv, ctx, plugin);
 
-	}else{
-		clearBlock(contDiv);
+		const temp = contDiv.createDiv({ cls: "block-language-contentList" });
+		var child= new ContentsListChild(temp,'', ctx, plugin)
+		child.config= {customLinkEv:true, listBlocks, maxDepth:null, relative:false};
+		ctx.addChild(child)
+		// TODO: Fix excess generation of blocks during trail update
+		console.warn("Fix excess generation of blocks during trail update")
+		child.load()
+
 	}
 	//Root
 	let pathList = index?.getSplitPath() ?? [];

@@ -19,21 +19,16 @@ import FI_Plugin from "../main";
 
 /**Block Markdown processor */
 export function generateBlock(source, el: HTMLElement, ctx: Context, plugin: FI_Plugin) {
-	try {
-		
-		// TODO: Migrate functions to contentslistChild
-		var child= new ContentsListChild(el,source, ctx, plugin)
-		var event = app.metadataCache.on("changed", ()=>child.reload());
-		child.registerEvent(event)
-		ctx.addChild(child)
-		child.load()
-
-	} catch (err) {
-		console.error(err);
-		el.innerText = err + "";
+	var child= new ContentsListChild(el,source, ctx, plugin);
+	var func = function(this:ContentsListChild){
+			var event = app.metadataCache.on("changed", 
+				((c)=>(()=>c.errorWrapper(c.regenerate)))(child)
+			);
+			this.registerEvent(event)
+			ctx.addChild(this)
+			this.load()
 	}
-	
-
+	child.errorWrapper(func);
 }
 
 let trailCache:HeadingCache[];
@@ -69,34 +64,7 @@ export function regenerateTrailBlock(config:Config, el: HTMLElement, ctx: Contex
 }
 
 
-/**Regenerates an existing block to keep it updated*/
-export function regenerateCodeBlock(block:ContentsListChild) {
-	let {config, ctx, containerEl:el} = block;
-	const temp = createDiv({ cls: "block-language-contentList" });
-	try {
-		let data = getMetaData_(ctx);
-		let headings = restrictContents_( ctx,ctx['el'],  data, config);
-		const hasChanged = !checkSameHeadings(headings, block.cache);
-		block.cache = headings;
-		if(hasChanged){
-			if(config?.listBlocks && data.blocks)
-				headings = insertBlockAsHeading(headings, Object.values(data.blocks))
-			if(data.blocks?.[bmPattern_])
-				headings.unshift(blockAsHeading(data.blocks?.[bmPattern_],2))
-			
-				renderListContents_(temp, config, headings);
-				//Replace previous
-				el.replaceChildren(...temp.children);
-		}
-		
-	} catch (err) {
-		temp.innerText = err + "";
-		el.replaceChildren(...temp.children);
-		block.cache=[]
-		console.error(err)
-	}
 
-}
 
 /**Clears the block and updates the cache */
 export function clearBlock(contDiv:HTMLElement){
@@ -127,16 +95,49 @@ export class ContentsListChild extends MarkdownRenderChild{
 
 	override onload(): void {
 		let {source, ctx, plugin, containerEl} = this;
-		this.config = getConfig(source) as Config;
+		this.config ??= getConfig(source) as Config;
 		const data = getMetaData_(ctx);
 		renderBlock_(containerEl, data, this.config, ctx, plugin);
 	}
 
-	reload():void{
-		// TODO: Remove duplicate code
-		let {source, ctx, plugin, containerEl} = this;
-		const config = getConfig(source) as Config;
-		regenerateCodeBlock(this)
+
+
+	/**Regenerates an existing block to keep it updated*/
+	regenerate() {
+		let {config, ctx, containerEl:el} = this;
+		const temp = createDiv({ cls: "block-language-contentList" });
+		let data = getMetaData_(ctx);
+		let headings = restrictContents_( ctx,ctx['el'],  data, config);
+		const hasChanged = !checkSameHeadings(headings, this.cache);
+		this.cache = headings;
+		if(hasChanged){
+			if(config?.listBlocks && data.blocks)
+				headings = insertBlockAsHeading(headings, Object.values(data.blocks))
+			if(data.blocks?.[bmPattern_])
+				headings.unshift(blockAsHeading(data.blocks?.[bmPattern_],2))
+			
+				renderListContents_(temp, config, headings);
+				//Replace previous
+				el.replaceChildren(...temp.children);
+		}
+			
+
+	}
+	
+	/**Wrapper designed to catch and display errors */
+	errorWrapper(method:(this:this)=>any){
+		try {
+			method.call(this)
+		} catch (err) {
+			this.cache=[]
+			console.error(err)
+			this.containerEl.innerText = err + "";
+		}
+	}
+
+	clearBlock(){
+		this.containerEl.empty()
+		this.cache=[]
 	}
 
 	override onunload(): void {
