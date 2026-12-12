@@ -21,23 +21,25 @@ export class EventManager{
         this.plugin=plugin;
     }
 
+    
     /**Registers events for when you write, switch Obsidian "leafs" or switch editor modes */
     regLeafChangeEv_() {
-        let {plugin} = this;
-        var func = async (leaf:WorkspaceLeaf) => {
-            if (plugin.settings.refreshOnNoteChange) {
-                await plugin.redrawFN_();
-                if((leaf?.view as FileView)?.file){ // It's a leaf that views a file
-                    getHeaderUI(leaf.view);
-                }
+        // let {plugin} = this;
+        // var func = async (leaf:WorkspaceLeaf) => {
+        //     if (plugin.settings.refreshOnNoteChange) {
+        //         await plugin.redrawFN_();
+        //         if((leaf?.view as FileView)?.file){ // It's a leaf that views a file
+        //             getHeaderUI(leaf.view);
+        //         }
                 
-                //console.warn("Refresh event")
-            };
-        };
-        this.activeLeafChange = plugin.app.workspace.on("active-leaf-change", func);
-        this.editorChange = plugin.app.workspace.on("editor-change", debounceReps(func,500));
-        plugin.registerEvent(this.activeLeafChange);
-        plugin.registerEvent(this.editorChange);
+        //         //console.warn("Refresh event")
+        //     };
+        // };
+        // TODO: Leaf change events are probably unnecessary, make sure of it
+        // this.activeLeafChange = plugin.app.workspace.on("active-leaf-change", func);
+        // this.editorChange = plugin.app.workspace.on("editor-change", debounceReps(func,500));
+        // plugin.registerEvent(this.activeLeafChange);
+        // plugin.registerEvent(this.editorChange);
     }
     
     /**Registers the obsidian layout changes*/

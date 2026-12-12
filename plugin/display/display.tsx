@@ -17,7 +17,7 @@ export function getActiveMDView():{activeMDView:MarkdownView,mode:MarkdownViewMo
 	if (!activeMDView ||
 		(mode !== "preview" && !true)) {
 		//Finds the container and removes it
-		(container = mdViewCheck &&	activeMDView.containerEl?.querySelector(".FN-div")) 
+		(container = mdViewCheck &&	activeMDView?.containerEl?.querySelector(".FN-div")) 
 			?.remove();
 		
 	}

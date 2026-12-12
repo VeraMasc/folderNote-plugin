@@ -38,19 +38,19 @@ export function Trail(activeMDView: MarkdownView, mode: MarkdownViewModeType, pl
 	//Display
 	let fnDiv = createFNDiv(activeMDView, mode, note);
 	let contDiv = getContentDiv(activeMDView, mode, note);
-	clearBlock(contDiv); // HACK: Avoid duplicate blocks in some better way
+	var list = ContentsListChild.getFromContDiv(contDiv);
+	
+	//clearBlock(contDiv); // HACK: Avoid duplicate blocks in some better way
 	if (listContent && contDiv) { // * List content
 		let ctx = getContextOf(note.file);
 		
+		const temp = createDiv({ cls: "block-language-contentList" });
+		var child= ContentsListChild.ReplaceIfDifferent(list, temp,{customLinkEv:true, listBlocks, maxDepth:null, relative:false}, ctx, plugin, contDiv)
+		// ctx.addChild(child)
 
-		const temp = contDiv.createDiv({ cls: "block-language-contentList" });
-		var child= new ContentsListChild(temp,'', ctx, plugin)
-		child.config= {customLinkEv:true, listBlocks, maxDepth:null, relative:false};
-		ctx.addChild(child)
-		// TODO: Fix excess generation of blocks during trail update
-		console.warn("Fix excess generation of blocks during trail update")
-		child.load()
-
+	} else if(contDiv){
+		//Clear if the note needs no content
+		contDiv.empty()
 	}
 	//Root
 	let pathList = index?.getSplitPath() ?? [];

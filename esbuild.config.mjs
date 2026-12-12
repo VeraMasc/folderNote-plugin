@@ -50,7 +50,7 @@ esbuild.build({
 	sourcemap: 'external',
 	drop: prod? ['debugger']:[],
 	minifySyntax:prod,
-	minifyWhitespace:true,
+	minifyWhitespace:prod,
 	minifyIdentifiers: prod,
 	mangleProps: prod?/_$/:undefined,
 	reserveProps : prod?/^__.*__$/:undefined,
