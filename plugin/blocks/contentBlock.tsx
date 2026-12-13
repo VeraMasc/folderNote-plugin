@@ -158,6 +158,7 @@ export class ContentsListChild extends MarkdownRenderChild{
 		if (relative) {
 			//Use parent heading
 			const section = ctx.getSectionInfo(parentEl);
+			
 			const parentH = headings.filter(
 				({position}) => position.start.line < section.lineStart
 			).last();
@@ -241,8 +242,10 @@ function renderHeadingList_(config:Config, headings:HeadingCache[], el:HTMLEleme
 				onHeadingLinkClick()
 				:null,
 		}
+		let headingText = heading.replaceAll(/\[\[(?:(.*?)\|)?(.+?)\]\]/gm,"$2")
+			.replaceAll(/\[(.+?)\]\(.+?\)/gm,"$1"); //Replace links
 		const link = <a {...props} cls="internal-link" target="_blank" rel="noopener">
-			{heading == bmHeadingPattern_? LongBookmark_icon():heading}
+			{headingText == bmHeadingPattern_? LongBookmark_icon():headingText}
 		</a>;
 		line.append(link)
 
